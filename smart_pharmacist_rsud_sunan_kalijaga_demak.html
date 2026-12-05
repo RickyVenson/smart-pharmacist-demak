@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Pharmacist - Layanan Antar Obat Gratis RSUD Sunan Kalijaga Demak</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        },
+                        teal: {
+                            50: '#f0fdfa',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar for smoother desktop experience */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Hide scrollbar for horizontal chips on mobile */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Safe area padding for mobile bottom nav */
+        .pb-safe {
+            padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+        }
+        @media (min-width: 768px) {
+            .pb-safe {
+                padding-bottom: 2rem;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+    <!-- Toast Notification Container (Replaces alert()) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 md:px-0"></div>
+
+    <!-- Modal Container for Receipt / Confirmation -->
+    <div id="modal-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4 transition-opacity">
+        <div id="modal-content" class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 transform transition-all scale-95 opacity-0">
+            <!-- Dynamic modal content injected here -->
+        </div>
+    </div>
+
+    <!-- App Wrapper -->
+    <div class="min-h-screen flex flex-col md:flex-row">
+
+        <!-- Desktop Sidebar Navigation (Hidden on Mobile) -->
+        <aside class="hidden md:flex md:w-72 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-slate-200 z-30">
+            <!-- Brand Header -->
+            <div class="p-6 border-b border-slate-100 flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center text-white shadow-md shadow-emerald-600/20 shrink-0">
+                    <i data-lucide="pill" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-slate-900 leading-tight tracking-tight">Smart Pharmacist</h1>
+                    <p class="text-xs text-emerald-700 font-medium mt-0.5">RSUD Sunan Kalijaga Demak</p>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto" id="desktop-nav">
+                <button onclick="switchTab('beranda')" data-tab="beranda" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3.5 text-sm font-medium rounded-xl transition-all bg-emerald-50 text-emerald-700">
+                    <i data-lucide="truck" class="w-5 h-5"></i>
+                    <span>Pesan Antar Obat</span>
+                </button>
+                <button onclick="switchTab('tracking')" data-tab="tracking" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3.5 text-sm font-medium rounded-xl transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                    <i data-lucide="map-pin" class="w-5 h-5"></i>
+                    <span>Lacak Pengiriman</span>
+                    <span id="badge-active-orders" class="ml-auto bg-emerald-100 text-emerald-800 text-xs font-semibold px-2 py-0.5 rounded-full">2</span>
+                </button>
+                <button onclick="switchTab('pengingat')" data-tab="pengingat" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3.5 text-sm font-medium rounded-xl transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                    <i data-lucide="alarm-clock" class="w-5 h-5"></i>
+                    <span>Jadwal Minum Obat</span>
+                </button>
+            </nav>
+
+            <!-- Hospital Info Footer in Sidebar -->
+            <div class="p-4 m-4 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div class="flex items-center gap-2 text-emerald-700 font-semibold text-xs mb-1">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    <span>Instalasi Farmasi Resmi</span>
+                </div>
+                <p class="text-xs text-slate-500 leading-relaxed">
+                    Jl. Sultan Fatah No.669/50, Bintoro, Kec. Demak, Kabupaten Demak.
+                </p>
+                <div class="mt-2 pt-2 border-t border-slate-200/80 flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
+                    <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                    <span>Layanan Antar: 08.00 - 19.00 WIB</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 md:pl-72 flex flex-col min-h-screen">
+            
+            <!-- Top Header Bar (Sticky on Mobile & Desktop) -->
+            <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-3.5">
+                <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+                    <!-- Mobile Brand Title -->
+                    <div class="flex items-center gap-2.5 md:hidden">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center text-white shadow-sm shrink-0">
+                            <i data-lucide="pill" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h1 class="font-bold text-base text-slate-900 leading-none">Smart Pharmacist</h1>
+                            <p class="text-[11px] text-emerald-700 font-medium mt-0.5">RSUD Sunan Kalijaga Demak</p>
+                        </div>
+                    </div>
+
+                    <!-- Desktop Page Title Indicator -->
+                    <div class="hidden md:block">
+                        <h2 id="desktop-header-title" class="text-lg font-bold text-slate-900">Layanan Antar Obat Gratis</h2>
+                        <p id="desktop-header-subtitle" class="text-xs text-slate-500">Isi formulir pengantaran obat langsung ke rumah Anda di wilayah Demak</p>
+                    </div>
+
+                    <!-- Role Switcher Toggle (Pasien vs Petugas Farmasi) -->
+                    <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 shrink-0">
+                        <button onclick="setRole('pasien')" id="role-btn-pasien" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-emerald-700 shadow-sm">
+                            <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                            <span>Pasien</span>
+                        </button>
+                        <button onclick="setRole('petugas')" id="role-btn-petugas" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
+                            <i data-lucide="stethoscope" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">Petugas Farmasi</span>
+                            <span class="sm:hidden">Farmasi</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Pharmacist Admin Banner (Visible only when in Petugas Mode) -->
+            <div id="pharmacist-mode-banner" class="hidden bg-amber-50 border-b border-amber-200 px-4 sm:px-6 lg:px-8 py-2.5">
+                <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+                    <div class="flex items-center gap-2">
+                        <span class="flex h-2 w-2 rounded-full bg-amber-500 animate-ping"></span>
+                        <span class="font-semibold">Mode Petugas Instalasi Farmasi Aktif:</span>
+                        <span>Anda dapat memperbarui status peracikan & pengiriman obat pada tab <strong>Lacak Pengiriman</strong>.</span>
+                    </div>
+                    <button onclick="switchTab('tracking')" class="underline font-semibold hover:text-amber-700">Kelola Pesanan &rarr;</button>
+                </div>
+            </div>
+
+            <!-- Main Dynamic View Container -->
+            <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-safe">
+
+                <!-- ==========================================
+                     TAB 1: BERANDA / PESAN ANTAR OBAT
+                =========================================== -->
+                <section id="tab-beranda" class="tab-section space-y-6">
+                    <!-- Hero Banner -->
+                    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-600 text-white p-6 sm:p-8 shadow-lg shadow-emerald-900/10">
+                        <div class="relative z-10 max-w-2xl">
+                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-medium mb-3 border border-white/20">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                <span>Program Inovasi Pelayanan Publik Kab. Demak</span>
+                            </div>
+                            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight mb-2">
+                                Tak Perlu Antre Lama di Farmasi, Obat Diantar Gratis ke Rumah!
+                            </h2>
+                            <p class="text-emerald-50 text-sm sm:text-base leading-relaxed mb-5">
+                                Khusus pasien rawat jalan RSUD Sunan Kalijaga Demak. Setelah periksa di poli, daftarkan resep Anda di sini dan langsung pulang beristirahat.
+                            </p>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                                <div class="flex items-center gap-2 bg-white/10 rounded-xl px-3 py-2 backdrop-blur-xs">
+                                    <i data-lucide="badge-check" class="w-4 h-4 text-emerald-200 shrink-0"></i>
+                                    <span>100% Gratis Ongkir</span>
+                                </div>
+                                <div class="flex items-center gap-2 bg-white/10 rounded-xl px-3 py-2 backdrop-blur-xs">
+                                    <i data-lucide="map" class="w-4 h-4 text-emerald-200 shrink-0"></i>
+                                    <span>Seluruh Kec. di Kab. Demak</span>
+                                </div>
+                                <div class="flex items-center gap-2 bg-white/10 rounded-xl px-3 py-2 backdrop-blur-xs">
+                                    <i data-lucide="clock" class="w-4 h-4 text-emerald-200 shrink-0"></i>
+                                    <span>Pengantaran 08.00 - 19.00 WIB</span>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Decorative Background Icon -->
+                        <i data-lucide="heart-pulse" class="hidden sm:block absolute -right-6 -bottom-6 w-48 h-48 text-white/10 pointer-events-none"></i>
+                    </div>
+
+                    <!-- Delivery Request Form Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+                            <div>
+                                <h3 class="font-bold text-base sm:text-lg text-slate-900">Formulir Pengajuan Antar Obat</h3>
+                                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Pastikan data sesuai dengan SEP / Kartu Berobat RSUD Sunan Kalijaga</p>
+                            </div>
+                            <span class="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg">
+                                <i data-lucide="lock" class="w-3.5 h-3.5"></i> Data Terlindungi
+                            </span>
+                        </div>
+
+                        <form id="delivery-form" onsubmit="handleOrderSubmit(event)" class="p-6 space-y-5">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <!-- Nama Lengkap -->
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Nama Lengkap Pasien <span class="text-rose-500">*</span></label>
+                                    <div class="relative">
+                                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                            <i data-lucide="user" class="w-4 h-4"></i>
+                                        </span>
+                                        <input type="text" id="input-nama" required placeholder="Contoh: Siti Aminah"
+                                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                                    </div>
+                                </div>
+
+                                <!-- Nomor Rekam Medis -->
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Nomor Rekam Medis (No. RM) <span class="text-rose-500">*</span></label>
+                                    <div class="relative">
+                                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                            <i data-lucide="credit-card" class="w-4 h-4"></i>
+                                        </span>
+                                        <input type="text" id="input-rm" required placeholder="Contoh: 24-88-91"
+                                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                                    </div>
+                                </div>
+
+                                <!-- Nomor WhatsApp -->
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Nomor WhatsApp Aktif <span class="text-rose-500">*</span></label>
+                                    <div class="relative">
+                                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                            <i data-lucide="phone" class="w-4 h-4"></i>
+                                        </span>
+                                        <input type="tel" id="input-wa" required placeholder="Contoh: 081234567890"
+                                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 mt-1">Kurir akan menghubungi nomor ini saat tiba di lokasi.</p>
+                                </div>
+
+                                <!-- Poli / Klinik Asal -->
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Poli / Klinik Asal <span class="text-rose-500">*</span></label>
+                                    <div class="relative">
+                                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                            <i data-lucide="building-2" class="w-4 h-4"></i>
+                                        </span>
+                                        <select id="input-poli" required
+                                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                                            <option value="">-- Pilih Poli Pemeriksaan --</option>
+                                            <option value="Poli Penyakit Dalam">Poli Penyakit Dalam</option>
+                                            <option value="Poli Jantung & Pembuluh Darah">Poli Jantung & Pembuluh Darah</option>
+                                            <option value="Poli Saraf">Poli Saraf</option>
+                                            <option value="Poli Anak">Poli Anak</option>
+                                            <option value="Poli Kandungan & Kebidanan">Poli Kandungan & Kebidanan</option>
+                                            <option value="Poli Bedah">Poli Bedah</option>
+                                            <option value="Poli Mata">Poli Mata</option>
+                                            <option value="Poli Paru">Poli Paru</option>
+                                            <option value="Poli Umum / Geriatri">Poli Umum / Geriatri</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Foto Resep / Nomor Resep -->
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+                                <label class="block text-sm font-semibold text-slate-700">Bukti Resep / Nomor Antrean Farmasi <span class="text-rose-500">*</span></label>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                                    <div>
+                                        <input type="text" id="input-resep-no" required placeholder="Nomor Resep / Kode Booking (misal: RSP-042)"
+                                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                                    </div>
+                                    <div>
+                                        <label for="input-resep-foto" class="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 hover:bg-emerald-50 text-emerald-700 text-sm font-medium cursor-pointer transition">
+                                            <i data-lucide="camera" class="w-4 h-4"></i>
+                                            <span id="file-label-text">Unggah Foto Resep (Opsional)</span>
+                                        </label>
+                                        <input type="file" id="input-resep-foto" accept="image/*" class="hidden" onchange="handleRecipeFileChange(event)">
+                                    </div>
+                                </div>
+                                <!-- Image Preview Container -->
+                                <div id="recipe-preview-box" class="hidden items-center gap-3 pt-2">
+                                    <img id="recipe-preview-img" src="" alt="Preview Resep" class="w-16 h-16 object-cover rounded-lg border border-slate-300">
+                                    <div class="text-xs">
+                                        <p id="recipe-file-name" class="font-semibold text-slate-800">foto_resep.jpg</p>
+                                        <button type="button" onclick="clearRecipeFile()" class="text-rose-600 hover:underline mt-0.5">Hapus foto</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Alamat Pengantaran -->
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Kecamatan Tujuan <span class="text-rose-500">*</span></label>
+                                    <select id="input-kecamatan" required
+                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                                        <option value="">-- Pilih Kecamatan --</option>
+                                        <option value="Demak (Kota)">Demak (Kota)</option>
+                                        <option value="Wonosalam">Wonosalam</option>
+                                        <option value="Bonang">Bonang</option>
+                                        <option value="Karangtengah">Karangtengah</option>
+                                        <option value="Sayung">Sayung</option>
+                                        <option value="Mranggen">Mranggen</option>
+                                        <option value="Karangawen">Karangawen</option>
+                                        <option value="Guntur">Guntur</option>
+                                        <option value="Dempet">Dempet</option>
+                                        <option value="Gajah">Gajah</option>
+                                        <option value="Karanganyar">Karanganyar</option>
+                                        <option value="Mijen">Mijen</option>
+                                        <option value="Wedung">Wedung</option>
+                                        <option value="Kebonagung">Kebonagung</option>
+                                    </select>
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-sm font-semibold text-slate-700 mb-1.5">Alamat Lengkap & Patokan Rumah <span class="text-rose-500">*</span></label>
+                                    <input type="text" id="input-alamat" required placeholder="Desa/Kelurahan, RT/RW, Nama Jalan, Warna Cat Rumah / Dekat Masjid..."
+                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                                </div>
+                            </div>
+
+                            <!-- Info Jam Operasional Pengantaran -->
+                            <div class="flex items-center gap-2.5 p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-xs text-emerald-900">
+                                <i data-lucide="clock" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                                <span>Jadwal pengantaran obat oleh kurir resmi RSUD beroperasi setiap hari pukul <strong>08.00 - 19.00 WIB</strong>.</span>
+                            </div>
+
+                            <!-- Syarat & Ketentuan Checkbox (Hanya Satu Ceklis) -->
+                            <div class="flex items-center gap-2.5 pt-1">
+                                <input type="checkbox" id="input-agree" required onchange="toggleSubmitButton()" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer">
+                                <label for="input-agree" class="text-xs sm:text-sm font-medium text-slate-700 cursor-pointer select-none">
+                                    Saya menyatakan data diatas sudah benar
+                                </label>
+                            </div>
+
+                            <!-- Submit Button -->
+                            <div class="pt-2 flex flex-col sm:flex-row items-center justify-end gap-3">
+                                <button type="submit" id="btn-submit-order" disabled class="w-full sm:w-auto flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed disabled:shadow-none active:scale-[0.99] text-white font-semibold px-6 py-3.5 rounded-xl shadow-md shadow-emerald-600/20 transition-all">
+                                    <i data-lucide="send" class="w-4 h-4"></i>
+                                    <span>Ajukan Pengantaran Gratis</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- ==========================================
+                     TAB 2: LACAK PENGIRIMAN (LIVE TRACKING)
+                =========================================== -->
+                <section id="tab-tracking" class="tab-section hidden space-y-6">
+                    <!-- Search Bar -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                        <label class="block text-sm font-semibold text-slate-800 mb-2">Cari Nomor Resi Pengiriman atau No. Rekam Medis</label>
+                        <div class="flex flex-col sm:flex-row gap-2.5">
+                            <div class="relative flex-1">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                    <i data-lucide="search" class="w-4 h-4"></i>
+                                </span>
+                                <input type="text" id="tracking-search-input" onkeyup="filterOrders()" placeholder="Masukkan No. Resi (misal: SP-DMK-2026) atau No. RM..."
+                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+                            </div>
+                            <button onclick="filterOrders()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl transition shrink-0">
+                                Lacak Sekarang
+                            </button>
+                        </div>
+
+                        <!-- Quick Select Chips -->
+                        <div class="mt-3 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                            <span class="text-xs text-slate-500 shrink-0">Pesanan Terdaftar:</span>
+                            <div id="order-chips-container" class="flex items-center gap-2">
+                                <!-- Dynamic chips injected via JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Selected Order Tracking Detail Card -->
+                    <div id="tracking-detail-container" class="space-y-6">
+                        <!-- Dynamic tracking UI rendered here -->
+                    </div>
+                </section>
+
+                <!-- ==========================================
+                     TAB 3: JADWAL & PENGINGAT OBAT
+                =========================================== -->
+                <section id="tab-pengingat" class="tab-section hidden space-y-6">
+                    <!-- Daily Compliance Progress Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                            <div>
+                                <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Kepatuhan Minum Obat Hari Ini</span>
+                                <h3 class="text-xl font-bold text-slate-900 mt-0.5" id="reminder-date-display">Jadwal Harian Anda</h3>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="text-right">
+                                    <span id="compliance-percentage" class="text-2xl font-bold text-emerald-600">0%</span>
+                                    <p id="compliance-count" class="text-xs text-slate-500">0 dari 0 jadwal selesai</p>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Progress Bar -->
+                        <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                            <div id="compliance-progress-bar" class="bg-gradient-to-r from-emerald-500 to-teal-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Form Tambah Jadwal Obat -->
+                        <div class="lg:col-span-1 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm h-fit">
+                            <h4 class="font-bold text-base text-slate-900 mb-1 flex items-center gap-2">
+                                <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-600"></i>
+                                Tambah Pengingat Obat
+                            </h4>
+                            <p class="text-xs text-slate-500 mb-4">Catat aturan pakai sesuai etiket obat dari apoteker.</p>
+
+                            <form onsubmit="handleAddReminder(event)" class="space-y-3.5">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Obat</label>
+                                    <input type="text" id="rem-name" required placeholder="Contoh: Amlodipine 5mg"
+                                        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Dosis / Aturan Pakai</label>
+                                    <input type="text" id="rem-dose" required placeholder="Contoh: 1 Tablet"
+                                        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                                </div>
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Waktu Minum</label>
+                                        <select id="rem-time" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                                            <option value="Pagi (07:00)">Pagi (07:00)</option>
+                                            <option value="Siang (13:00)">Siang (13:00)</option>
+                                            <option value="Sore (17:00)">Sore (17:00)</option>
+                                            <option value="Malam (20:00)">Malam (20:00)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan</label>
+                                        <select id="rem-meal" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                                            <option value="Sesudah Makan">Sesudah Makan</option>
+                                            <option value="Sebelum Makan">Sebelum Makan</option>
+                                            <option value="Saat Makan">Saat Makan</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-2.5 rounded-xl transition shadow-sm">
+                                    Simpan ke Jadwal
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Checklist Daftar Obat Hari Ini -->
+                        <div class="lg:col-span-2 space-y-3" id="reminder-list-container">
+                            <!-- Dynamic reminder cards injected here -->
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+
+        <!-- Mobile Bottom Navigation Bar (Visible only on Mobile) -->
+        <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-30 px-2 py-1.5 shadow-[0_-4px_12px_rgba(0,0,0,0.03)]">
+            <div class="grid grid-cols-3 gap-1">
+                <button onclick="switchTab('beranda')" data-tab="beranda" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-emerald-700 bg-emerald-50/80 transition">
+                    <i data-lucide="truck" class="w-5 h-5 mb-0.5"></i>
+                    <span class="text-[11px] font-semibold">Pesan Antar</span>
+                </button>
+                <button onclick="switchTab('tracking')" data-tab="tracking" class="nav-btn-mobile relative flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-500 hover:text-slate-800 transition">
+                    <i data-lucide="map-pin" class="w-5 h-5 mb-0.5"></i>
+                    <span class="text-[11px] font-medium">Lacak Obat</span>
+                    <span id="mobile-badge-orders" class="absolute top-1 right-6 w-4 h-4 bg-emerald-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center">2</span>
+                </button>
+                <button onclick="switchTab('pengingat')" data-tab="pengingat" class="nav-btn-mobile flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-500 hover:text-slate-800 transition">
+                    <i data-lucide="alarm-clock" class="w-5 h-5 mb-0.5"></i>
+                    <span class="text-[11px] font-medium">Pengingat</span>
+                </button>
+            </div>
+        </nav>
+
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // ==========================================
+        // STATE MANAGEMENT & INITIAL DUMMY DATA
+        // ==========================================
+        const STORAGE_KEYS = {
+            ORDERS: 'sp_demak_orders_v2',
+            REMINDERS: 'sp_demak_reminders_v1'
+        };
+
+        const COURIER_INFO = {
+            name: 'Ricky Nanda Arsena',
+            phone: '089672313528',
+            waNumber: '6289672313528',
+            role: 'Kurir Resmi Instalasi Farmasi RSUD Sunan Kalijaga'
+        };
+
+        let currentRole = 'pasien'; // 'pasien' or 'petugas'
+        let selectedOrderId = 'SP-DMK-2026';
+        let uploadedRecipeDataUrl = null;
+
+        const defaultOrders = [
+            {
+                id: 'SP-DMK-2026',
+                nama: 'H. Ahmad Sudrajat',
+                rm: '19-45-82',
+                wa: '081325678910',
+                poli: 'Poli Penyakit Dalam',
+                resepNo: 'RSP-108',
+                kecamatan: 'Wonosalam',
+                alamat: 'Desa Kendaldoyong RT 02 RW 01, Rumah Cat Hijau Depan Balai Desa',
+                statusStep: 2, // 0: Resep Diterima, 1: Dikemas Apoteker, 2: Kurir Menuju Lokasi, 3: Obat Diterima
+                createdAt: 'Hari ini, 09:15 WIB',
+                estimatedArrival: 'Estimasi tiba 11:30 - 12:30 WIB (Operasional 08.00 - 19.00 WIB)',
+                medicines: ['Metformin 500mg (30 Tab)', 'Amlodipine 10mg (30 Tab)', 'Vitamin B Complex (15 Tab)']
+            },
+            {
+                id: 'SP-DMK-2025',
+                nama: 'Siti Aminah',
+                rm: '24-88-91',
+                wa: '085741239876',
+                poli: 'Poli Jantung & Pembuluh Darah',
+                resepNo: 'RSP-094',
+                kecamatan: 'Demak (Kota)',
+                alamat: 'Jl. Bhayangkara Baru No. 14, Kel. Bintoro, Kec. Demak',
+                statusStep: 1,
+                createdAt: 'Hari ini, 10:05 WIB',
+                estimatedArrival: 'Menunggu penjemputan kurir (Operasional 08.00 - 19.00 WIB)',
+                medicines: ['Bisoprolol 2.5mg (30 Tab)', 'Miniaspi 80mg (30 Tab)', 'Atorvastatin 20mg (30 Tab)']
+            }
+        ];
+
+        const defaultReminders = [
+            {
+                id: 'rem-1',
+                name: 'Amlodipine 5mg',
+                dose: '1 Tablet',
+                time: 'Pagi (07:00)',
+                meal: 'Sesudah Makan',
+                taken: true
+            },
+            {
+                id: 'rem-2',
+                name: 'Metformin 500mg',
+                dose: '1 Tablet',
+                time: 'Siang (13:00)',
+                meal: 'Saat Makan',
+                taken: false
+            },
+            {
+                id: 'rem-3',
+                name: 'Simvastatin 10mg',
+                dose: '1 Tablet',
+                time: 'Malam (20:00)',
+                meal: 'Sesudah Makan',
+                taken: false
+            }
+        ];
+
+        // Load or Initialize Data
+        let orders = JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS)) || defaultOrders;
+        let reminders = JSON.parse(localStorage.getItem(STORAGE_KEYS.REMINDERS)) || defaultReminders;
+
+        function saveState() {
+            localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+            localStorage.setItem(STORAGE_KEYS.REMINDERS, JSON.stringify(reminders));
+            updateOrderBadges();
+        }
+
+        // ==========================================
+        // NAVIGATION & ROLE SWITCHING
+        // ==========================================
+        function switchTab(tabId) {
+            // Hide all sections
+            document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+            // Show target section
+            const targetSection = document.getElementById('tab-' + tabId);
+            if (targetSection) {
+                targetSection.classList.remove('hidden');
+            }
+
+            // Update Desktop Nav styling
+            document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.classList.remove('text-slate-600', 'hover:bg-slate-50', 'hover:text-slate-900');
+                    btn.classList.add('bg-emerald-50', 'text-emerald-700');
+                } else {
+                    btn.classList.remove('bg-emerald-50', 'text-emerald-700');
+                    btn.classList.add('text-slate-600', 'hover:bg-slate-50', 'hover:text-slate-900');
+                }
+            });
+
+            // Update Mobile Nav styling
+            document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.classList.remove('text-slate-500');
+                    btn.classList.add('text-emerald-700', 'bg-emerald-50/80');
+                } else {
+                    btn.classList.remove('text-emerald-700', 'bg-emerald-50/80');
+                    btn.classList.add('text-slate-500');
+                }
+            });
+
+            // Update Desktop Header Titles
+            const headerTitles = {
+                beranda: ['Layanan Antar Obat Gratis', 'Isi formulir pengantaran obat langsung ke rumah Anda di wilayah Demak'],
+                tracking: ['Lacak Pengiriman Obat', 'Pantau proses peracikan hingga kurir tiba di alamat Anda'],
+                pengingat: ['Jadwal & Pengingat Minum Obat', 'Atur pengingat harian agar terapi pengobatan berjalan optimal']
+            };
+            if (headerTitles[tabId]) {
+                document.getElementById('desktop-header-title').textContent = headerTitles[tabId][0];
+                document.getElementById('desktop-header-subtitle').textContent = headerTitles[tabId][1];
+            }
+
+            // Refresh specific views
+            if (tabId === 'tracking') renderTrackingView();
+            if (tabId === 'pengingat') renderReminders();
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function setRole(role) {
+            currentRole = role;
+            const btnPasien = document.getElementById('role-btn-pasien');
+            const btnPetugas = document.getElementById('role-btn-petugas');
+            const banner = document.getElementById('pharmacist-mode-banner');
+
+            if (role === 'pasien') {
+                btnPasien.classList.add('bg-white', 'text-emerald-700', 'shadow-sm');
+                btnPasien.classList.remove('text-slate-600');
+                btnPetugas.classList.remove('bg-white', 'text-amber-700', 'shadow-sm');
+                btnPetugas.classList.add('text-slate-600');
+                banner.classList.add('hidden');
+                showToast('Beralih ke tampilan Pasien', 'info');
+            } else {
+                btnPetugas.classList.add('bg-white', 'text-amber-700', 'shadow-sm');
+                btnPetugas.classList.remove('text-slate-600');
+                btnPasien.classList.remove('bg-white', 'text-emerald-700', 'shadow-sm');
+                btnPasien.classList.add('text-slate-600');
+                banner.classList.remove('hidden');
+                showToast('Mode Petugas Instalasi Farmasi Aktif', 'warning');
+            }
+            renderTrackingView();
+        }
+
+        function updateOrderBadges() {
+            const activeCount = orders.filter(o => o.statusStep < 3).length;
+            const desktopBadge = document.getElementById('badge-active-orders');
+            const mobileBadge = document.getElementById('mobile-badge-orders');
+            if (desktopBadge) desktopBadge.textContent = activeCount;
+            if (mobileBadge) {
+                mobileBadge.textContent = activeCount;
+                mobileBadge.style.display = activeCount > 0 ? 'flex' : 'none';
+            }
+        }
+
+        // ==========================================
+        // ORDER FORM & SUBMISSION HANDLERS
+        // ==========================================
+        function toggleSubmitButton() {
+            const agreeCheckbox = document.getElementById('input-agree');
+            const submitBtn = document.getElementById('btn-submit-order');
+            if (agreeCheckbox && submitBtn) {
+                submitBtn.disabled = !agreeCheckbox.checked;
+            }
+        }
+
+        function handleRecipeFileChange(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                uploadedRecipeDataUrl = e.target.result;
+                document.getElementById('recipe-preview-img').src = uploadedRecipeDataUrl;
+                document.getElementById('recipe-file-name').textContent = file.name;
+                document.getElementById('file-label-text').textContent = 'Ganti Foto Resep';
+                const previewBox = document.getElementById('recipe-preview-box');
+                previewBox.classList.remove('hidden');
+                previewBox.classList.add('flex');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearRecipeFile() {
+            uploadedRecipeDataUrl = null;
+            document.getElementById('input-resep-foto').value = '';
+            document.getElementById('file-label-text').textContent = 'Unggah Foto Resep (Opsional)';
+            const previewBox = document.getElementById('recipe-preview-box');
+            previewBox.classList.add('hidden');
+            previewBox.classList.remove('flex');
+        }
+
+        function handleOrderSubmit(event) {
+            event.preventDefault();
+
+            const nama = document.getElementById('input-nama').value.trim();
+            const rm = document.getElementById('input-rm').value.trim();
+            const wa = document.getElementById('input-wa').value.trim();
+            const poli = document.getElementById('input-poli').value;
+            const resepNo = document.getElementById('input-resep-no').value.trim();
+            const kecamatan = document.getElementById('input-kecamatan').value;
+            const alamat = document.getElementById('input-alamat').value.trim();
+
+            const randomNum = Math.floor(2030 + Math.random() * 7900);
+            const newOrderId = `SP-DMK-${randomNum}`;
+
+            const newOrder = {
+                id: newOrderId,
+                nama,
+                rm,
+                wa,
+                poli,
+                resepNo,
+                kecamatan,
+                alamat,
+                statusStep: 0,
+                createdAt: 'Baru saja',
+                estimatedArrival: 'Diproses farmasi (Jam antar 08.00 - 19.00 WIB)',
+                medicines: ['Sesuai Resep Dokter (' + resepNo + ')'],
+                recipeImage: uploadedRecipeDataUrl
+            };
+
+            orders.unshift(newOrder);
+            selectedOrderId = newOrderId;
+            saveState();
+
+            // Reset form
+            document.getElementById('delivery-form').reset();
+            clearRecipeFile();
+            toggleSubmitButton();
+
+            // Show confirmation modal
+            showOrderSuccessModal(newOrder);
+        }
+
+        function showOrderSuccessModal(order) {
+            const modalOverlay = document.getElementById('modal-overlay');
+            const modalContent = document.getElementById('modal-content');
+
+            modalContent.innerHTML = `
+                <div class="text-center">
+                    <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4">
+                        <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900">Pengajuan Berhasil Dikirim!</h3>
+                    <p class="text-xs text-slate-500 mt-1">Resep Anda telah masuk ke sistem Instalasi Farmasi RSUD Sunan Kalijaga Demak.</p>
+
+                    <div class="my-5 p-4 rounded-xl bg-slate-50 border border-slate-200 text-left space-y-2">
+                        <div class="flex justify-between items-center border-b border-slate-200 pb-2">
+                            <span class="text-xs text-slate-500">Nomor Resi Pengantaran</span>
+                            <span class="font-mono font-bold text-sm text-emerald-700">${order.id}</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-500">Pasien / No. RM</span>
+                            <span class="font-semibold text-slate-800">${order.nama} (${order.rm})</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-500">Tujuan</span>
+                            <span class="font-semibold text-slate-800">Kec. ${order.kecamatan}</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-500">Biaya Pengantaran</span>
+                            <span class="font-bold text-emerald-600">GRATIS (Rp 0)</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <button onclick="closeModal()" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition">
+                            Tutup
+                        </button>
+                        <button onclick="closeModal(); switchTab('tracking');" class="flex-1 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition">
+                            Lacak Pesanan
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            modalOverlay.classList.remove('hidden');
+            modalOverlay.classList.add('flex');
+            setTimeout(() => {
+                modalContent.classList.remove('scale-95', 'opacity-0');
+                modalContent.classList.add('scale-100', 'opacity-100');
+            }, 10);
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            const modalOverlay = document.getElementById('modal-overlay');
+            const modalContent = document.getElementById('modal-content');
+            modalContent.classList.remove('scale-100', 'opacity-100');
+            modalContent.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modalOverlay.classList.add('hidden');
+                modalOverlay.classList.remove('flex');
+            }, 150);
+        }
+
+        // ==========================================
+        // TRACKING VIEW & PHARMACIST STATUS CONTROLS
+        // ==========================================
+        function selectOrder(orderId) {
+            selectedOrderId = orderId;
+            renderTrackingView();
+        }
+
+        function filterOrders() {
+            const query = document.getElementById('tracking-search-input').value.trim().toLowerCase();
+            if (!query) {
+                renderTrackingView();
+                return;
+            }
+            const found = orders.find(o =>
+                o.id.toLowerCase().includes(query) ||
+                o.rm.toLowerCase().includes(query) ||
+                o.nama.toLowerCase().includes(query)
+            );
+            if (found) {
+                selectedOrderId = found.id;
+                renderTrackingView();
+                showToast(`Menampilkan pesanan ${found.id}`, 'success');
+            } else {
+                showToast('Nomor Resi atau No. RM tidak ditemukan.', 'error');
+            }
+        }
+
+        function updateOrderStep(orderId, newStep) {
+            const order = orders.find(o => o.id === orderId);
+            if (!order) return;
+            order.statusStep = newStep;
+
+            if (newStep === 0) order.estimatedArrival = 'Resep diterima farmasi (Jam antar 08.00 - 19.00 WIB)';
+            if (newStep === 1) order.estimatedArrival = 'Sedang diracik & dikemas apoteker';
+            if (newStep === 2) order.estimatedArrival = 'Dalam perjalanan oleh kurir Ricky Nanda Arsena';
+            if (newStep === 3) order.estimatedArrival = 'Obat telah diterima oleh pasien/keluarga';
+
+            saveState();
+            renderTrackingView();
+            showToast(`Status ${orderId} berhasil diperbarui!`, 'success');
+        }
+
+        function renderTrackingView() {
+            const chipsContainer = document.getElementById('order-chips-container');
+            const detailContainer = document.getElementById('tracking-detail-container');
+            if (!chipsContainer || !detailContainer) return;
+
+            // Render Order Selector Chips
+            chipsContainer.innerHTML = orders.map(o => {
+                const isSelected = o.id === selectedOrderId;
+                return `
+                    <button onclick="selectOrder('${o.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition shrink-0 border ${
+                        isSelected
+                            ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }">
+                        ${o.id} • ${o.nama.split(' ')[0]}
+                    </button>
+                `;
+            }).join('');
+
+            const order = orders.find(o => o.id === selectedOrderId) || orders[0];
+            if (!order) {
+                detailContainer.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-500 text-sm">Belum ada data pengantaran obat.</div>`;
+                return;
+            }
+
+            const steps = [
+                { title: 'Resep Diterima Farmasi', desc: 'Verifikasi resep & data pasien selesai', icon: 'file-check' },
+                { title: 'Diracik & Dikemas Apoteker', desc: 'Obat disiapkan sesuai etiket & standar keamanan', icon: 'package-check' },
+                { title: 'Kurir Menuju Lokasi', desc: `Diantar oleh ${COURIER_INFO.name}`, icon: 'bike' },
+                { title: 'Obat Diterima Pasien', desc: 'Pengantaran selesai dengan selamat', icon: 'home' }
+            ];
+
+            const statusBadges = [
+                { text: 'Menunggu Peracikan', color: 'bg-slate-100 text-slate-700' },
+                { text: 'Sedang Dikemas', color: 'bg-amber-100 text-amber-800' },
+                { text: 'Dalam Pengantaran', color: 'bg-blue-100 text-blue-800' },
+                { text: 'Terkirim / Selesai', color: 'bg-emerald-100 text-emerald-800' }
+            ];
+
+            const currentBadge = statusBadges[order.statusStep] || statusBadges[0];
+
+            detailContainer.innerHTML = `
+                <!-- Pharmacist Admin Action Panel (Visible only in Petugas Mode) -->
+                ${currentRole === 'petugas' ? `
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 shadow-xs">
+                        <div class="flex items-center gap-2 text-amber-900 font-bold text-sm mb-3">
+                            <i data-lucide="sliders" class="w-4 h-4"></i>
+                            <span>Panel Kontrol Petugas Farmasi (${order.id})</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            ${steps.map((st, idx) => `
+                                <button onclick="updateOrderStep('${order.id}', ${idx})" class="px-3 py-2 rounded-xl text-xs font-semibold border transition text-left ${
+                                    order.statusStep === idx
+                                        ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
+                                        : 'bg-white text-slate-700 border-amber-200 hover:bg-amber-100/60'
+                                }">
+                                    <span class="block text-[10px] opacity-80">Tahap ${idx + 1}</span>
+                                    <span class="line-clamp-1">${st.title}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                ` : ''}
+
+                <!-- Main Tracking Card -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <!-- Header -->
+                    <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <span class="font-mono font-bold text-lg text-slate-900">${order.id}</span>
+                                <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${currentBadge.color}">${currentBadge.text}</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">Diajukan: ${order.createdAt} • ${order.estimatedArrival}</p>
+                        </div>
+                        <div class="text-left sm:text-right">
+                            <span class="text-xs text-slate-500 block">No. Resep / Poli</span>
+                            <span class="text-sm font-semibold text-slate-800">${order.resepNo} • ${order.poli}</span>
+                        </div>
+                    </div>
+
+                    <!-- Stepper Timeline -->
+                    <div class="p-6 bg-slate-50/50 border-b border-slate-100">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            ${steps.map((step, index) => {
+                                const isCompleted = index <= order.statusStep;
+                                const isCurrent = index === order.statusStep;
+                                return `
+                                    <div class="relative flex md:flex-col items-start md:items-center md:text-center gap-3.5 p-3.5 rounded-xl border transition ${
+                                        isCurrent
+                                            ? 'bg-white border-emerald-400 shadow-sm ring-2 ring-emerald-500/10'
+                                            : isCompleted
+                                                ? 'bg-emerald-50/60 border-emerald-200'
+                                                : 'bg-white/60 border-slate-200/80 opacity-60'
+                                    }">
+                                        <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                                            isCompleted ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-500'
+                                        }">
+                                            <i data-lucide="${step.icon}" class="w-5 h-5"></i>
+                                        </div>
+                                        <div>
+                                            <h4 class="text-xs sm:text-sm font-bold ${isCompleted ? 'text-slate-900' : 'text-slate-500'}">${step.title}</h4>
+                                            <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">${step.desc}</p>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Patient & Courier Details -->
+                    <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Patient Info -->
+                        <div class="space-y-3">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Detail Penerima & Alamat</h4>
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2 text-sm">
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">Nama Pasien:</span>
+                                    <span class="font-semibold text-slate-900">${order.nama}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">No. Rekam Medis:</span>
+                                    <span class="font-semibold text-slate-900">${order.rm}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">Kecamatan:</span>
+                                    <span class="font-semibold text-emerald-700">${order.kecamatan}</span>
+                                </div>
+                                <div class="pt-2 border-t border-slate-200/80">
+                                    <span class="text-xs text-slate-500 block mb-0.5">Alamat Lengkap:</span>
+                                    <p class="text-xs font-medium text-slate-800 leading-relaxed">${order.alamat}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Courier Info -->
+                        <div class="space-y-3">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Petugas Kurir Pengantar</h4>
+                            <div class="p-4 rounded-xl bg-emerald-50/50 border border-emerald-200/80 flex flex-col justify-between gap-4">
+                                <div class="flex items-center gap-3.5">
+                                    <div class="w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-base shrink-0 shadow-xs">
+                                        RN
+                                    </div>
+                                    <div>
+                                        <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md mb-1">
+                                            <i data-lucide="shield-check" class="w-3 h-3"></i> Kurir Resmi RSUD
+                                        </span>
+                                        <h5 class="font-bold text-slate-900 text-base">${COURIER_INFO.name}</h5>
+                                        <p class="text-xs text-slate-600 font-mono mt-0.5">${COURIER_INFO.phone}</p>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-emerald-200/60">
+                                    <a href="tel:${COURIER_INFO.phone}" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold transition">
+                                        <i data-lucide="phone-call" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                        <span>Telepon Kurir</span>
+                                    </a>
+                                    <a href="https://wa.me/${COURIER_INFO.waNumber}?text=${encodeURIComponent(`Halo Mas ${COURIER_INFO.name}, saya ${order.nama} (Resi: ${order.id}) ingin menanyakan pengantaran obat dari RSUD Sunan Kalijaga Demak.`)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition shadow-xs">
+                                        <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                                        <span>WhatsApp</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // MEDICATION REMINDERS LOGIC
+        // ==========================================
+        function renderReminders() {
+            const container = document.getElementById('reminder-list-container');
+            const pctEl = document.getElementById('compliance-percentage');
+            const countEl = document.getElementById('compliance-count');
+            const barEl = document.getElementById('compliance-progress-bar');
+            const dateEl = document.getElementById('reminder-date-display');
+
+            if (!container) return;
+
+            // Display formatted Indonesian date
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            if (dateEl) {
+                dateEl.textContent = new Date().toLocaleDateString('id-ID', options);
+            }
+
+            const total = reminders.length;
+            const takenCount = reminders.filter(r => r.taken).length;
+            const percentage = total === 0 ? 0 : Math.round((takenCount / total) * 100);
+
+            if (pctEl) pctEl.textContent = `${percentage}%`;
+            if (countEl) countEl.textContent = `${takenCount} dari ${total} jadwal selesai`;
+            if (barEl) barEl.style.width = `${percentage}%`;
+
+            if (reminders.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+                        <p class="text-sm text-slate-500">Belum ada jadwal minum obat. Silakan tambahkan jadwal obat Anda.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = reminders.map(rem => `
+                <div class="bg-white rounded-2xl border ${rem.taken ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200'} p-4 shadow-xs flex items-center justify-between gap-3 transition">
+                    <div class="flex items-center gap-3.5">
+                        <button onclick="toggleReminder('${rem.id}')" class="w-7 h-7 rounded-xl border-2 flex items-center justify-center transition shrink-0 ${
+                            rem.taken
+                                ? 'bg-emerald-600 border-emerald-600 text-white'
+                                : 'border-slate-300 hover:border-emerald-500 text-transparent'
+                        }">
+                            <i data-lucide="check" class="w-4 h-4"></i>
+                        </button>
+                        <div>
+                            <h5 class="font-bold text-sm sm:text-base ${rem.taken ? 'line-through text-slate-400' : 'text-slate-900'}">${rem.name}</h5>
+                            <div class="flex flex-wrap items-center gap-2 mt-1 text-xs">
+                                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">${rem.dose}</span>
+                                <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-medium">${rem.time}</span>
+                                <span class="text-slate-500">${rem.meal}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="deleteReminder('${rem.id}')" title="Hapus jadwal" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function handleAddReminder(event) {
+            event.preventDefault();
+            const name = document.getElementById('rem-name').value.trim();
+            const dose = document.getElementById('rem-dose').value.trim();
+            const time = document.getElementById('rem-time').value;
+            const meal = document.getElementById('rem-meal').value;
+
+            reminders.push({
+                id: 'rem-' + Date.now(),
+                name,
+                dose,
+                time,
+                meal,
+                taken: false
+            });
+
+            saveState();
+            renderReminders();
+            event.target.reset();
+            showToast(`Jadwal ${name} ditambahkan!`, 'success');
+        }
+
+        function toggleReminder(id) {
+            const rem = reminders.find(r => r.id === id);
+            if (!rem) return;
+            rem.taken = !rem.taken;
+            saveState();
+            renderReminders();
+            if (rem.taken) {
+                showToast(`Hebat! ${rem.name} sudah diminum.`, 'success');
+            }
+        }
+
+        function deleteReminder(id) {
+            reminders = reminders.filter(r => r.id !== id);
+            saveState();
+            renderReminders();
+            showToast('Jadwal obat dihapus.', 'info');
+        }
+
+        // ==========================================
+        // TOAST NOTIFICATION SYSTEM
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const colors = {
+                success: 'bg-emerald-700 text-white',
+                warning: 'bg-amber-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-3 pointer-events-auto transform transition-all duration-300 translate-y-0 opacity-100`;
+            toast.innerHTML = `
+                <span>${message}</span>
+                <button onclick="this.parentElement.remove()" class="opacity-75 hover:opacity-100">&times;</button>
+            `;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // ==========================================
+        // INITIALIZE ON LOAD
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            toggleSubmitButton();
+            updateOrderBadges();
+            renderTrackingView();
+            renderReminders();
+        });
+    </script>
+</body>
+</html>
